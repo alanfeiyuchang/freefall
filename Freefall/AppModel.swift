@@ -44,6 +44,14 @@ final class AppModel {
     var autoFlare: Bool = UserDefaults.standard.object(forKey: "autoFlare") as? Bool ?? true {
         didSet { UserDefaults.standard.set(autoFlare, forKey: "autoFlare") }
     }
+    /// 时间（清晨 / 白天 / 黄昏）和云量（少 / 正常 / 多），记住；见 Ambience
+    var timeOfDay: Ambience.TimeOfDay = Ambience.TimeOfDay(rawValue: UserDefaults.standard.object(forKey: "timeOfDay") as? Int ?? 1) ?? .day {
+        didSet { UserDefaults.standard.set(timeOfDay.rawValue, forKey: "timeOfDay") }
+    }
+    var cloudAmount: Ambience.Clouds = Ambience.Clouds(rawValue: UserDefaults.standard.object(forKey: "cloudAmount") as? Int ?? 1) ?? .normal {
+        didSet { UserDefaults.standard.set(cloudAmount.rawValue, forKey: "cloudAmount") }
+    }
+    var ambience: Ambience { Ambience(time: timeOfDay, clouds: cloudAmount) }
     /// 真手现在藏没藏起来（戴手套时：开场在房间里还看得到真手，握住扶杆、手套长出来以后才藏，见 FreefallApp）
     var realHandsHidden = false
     /// 跳哪一关（记住上次的选择）

@@ -40,10 +40,14 @@ let library = try device.makeLibrary(URL: URL(fileURLWithPath: args[1]))
 let queue = device.makeCommandQueue()!
 /// 戴手套（默认，和 app 一样）；GLOVES=0 画肤色的替身手（代替真机上透视进来的真手）
 let useGloves = env["GLOVES"] != "0"
+/// TIME=0/1/2：清晨 / 白天（默认）/ 黄昏；CLOUDS=0/1/2：云少 / 正常（默认）/ 多（开始窗口设置条里的「时间」「云」）
+let ambience = Ambience(time: env["TIME"].flatMap(Int.init).flatMap(Ambience.TimeOfDay.init(rawValue:)) ?? .day,
+                        clouds: env["CLOUDS"].flatMap(Int.init).flatMap(Ambience.Clouds.init(rawValue:)) ?? .normal)
 let renderer = try SceneRenderer(device: device, library: library, colorFormat: .bgra8Unorm_srgb,
                                  depthFormat: .depth32Float, maxViewCount: 2, queue: queue, scene: jumpScene,
                                  gloveDirectory: env["GLOVES_DIR"].map { URL(fileURLWithPath: $0) },
-                                 barOnLeft: env["BARLEFT"] != nil)      // BARLEFT=1：表戴在右手时的布局（扶杆在左边）
+                                 barOnLeft: env["BARLEFT"] != nil,      // BARLEFT=1：表戴在右手时的布局（扶杆在左边）
+                                 ambience: ambience)
 /// SKIN=<0~6>：伞、手套和袖子都换成那一关的皮肤（-1 或不设 = 默认）；CANOPYSKIN / GLOVESKIN 只换一样
 let skinChoice: SkinChoice = {
     func scene(_ key: String) -> JumpScene? { env[key].flatMap(Int.init).flatMap(JumpScene.init(rawValue:)) }
@@ -396,7 +400,7 @@ struct Shot {
 
 /// 背对太阳的朝向（度）：太阳在世界坐标里，舞台按航向转
 func yawAwayFromSun(_ t: JumpTimeline) -> Float {
-    let sun = SceneRenderer.sunDirection(for: t.scene)
+    let sun = SceneRenderer.sunDirection(for: t.scene, ambience: ambience)
     let d = SIMD2<Double>(-Double(sun.x), -Double(sun.z))
     let c = cos(t.heading), s = sin(t.heading)
     let local = SIMD2(d.x * c - d.y * s, d.x * s + d.y * c)

@@ -45,21 +45,12 @@ final class SceneRenderer: @unchecked Sendable {
         settings.renderScale = q.renderScale
     }
 
-    /// 太阳（世界方向，指向太阳）。
-    /// 环礁：仰角 32°，在起跳那一刻你面朝方向的左前方 25°（迎光看云有亮边，回头看是顺光的白云）。
-    /// 地形关：仰角 50°，从山谷上游的左后方顺着谷照下来——低的太阳横着照进山谷，两边的山会把整个谷底挡在影子里。
-    static func sunDirection(for scene: JumpScene) -> SIMD3<Float> {
-        if scene.hasTerrain {
-            let elevation: Float = 50 * .pi / 180
-            let horizontal = SIMD2<Float>(-0.888, 0.460)
-            return normalize(SIMD3(horizontal.x * cos(elevation), sin(elevation), horizontal.y * cos(elevation)))
-        }
-        let elevation: Float = 32 * .pi / 180
-        let azimuth: Float = -25 * .pi / 180
-        return normalize(SIMD3(sin(azimuth) * cos(elevation), sin(elevation), -cos(azimuth) * cos(elevation)))
+    /// 太阳（世界方向，指向太阳）：按这一关和这一跳选的时间，见 Ambience.sunDirection
+    static func sunDirection(for scene: JumpScene, ambience: Ambience = Ambience()) -> SIMD3<Float> {
+        ambience.sunDirection(for: scene)
     }
 
-    var sunDirection: SIMD3<Float> { Self.sunDirection(for: scene) }
+    var sunDirection: SIMD3<Float> { ambience.sunDirection(for: scene) }
 
     enum RendererError: Error { case missingFunction(String) }
 
@@ -69,6 +60,8 @@ final class SceneRenderer: @unchecked Sendable {
     var skin = SkinChoice().uniforms
     /// 这一关（地形、云层高度都按它；换关要新建一个 SceneRenderer）
     let scene: JumpScene
+    /// 这一跳的时间和云量（太阳、天空的光照、云的分布都在 precompute 里按它算一次）
+    let ambience: Ambience
 
     let baseNoise: MTLTexture
     /// 海浪的坡度用的：形状噪声沿 x、z 的差分（见 Freefall.metal 的 waveSlope）
@@ -182,11 +175,13 @@ final class SceneRenderer: @unchecked Sendable {
     /// - Parameter gloveDirectory: 手套的网格和贴图所在的目录（app 里是 bundle 根目录）
     init(device: MTLDevice, library: MTLLibrary, colorFormat: MTLPixelFormat, depthFormat: MTLPixelFormat,
          maxViewCount: Int, queue: MTLCommandQueue, scene: JumpScene = .atoll, gloveDirectory: URL? = nil,
-         barOnLeft: Bool = false) throws {
+         barOnLeft: Bool = false, ambience: Ambience = Ambience()) throws {
         self.device = device
         self.scene = scene
+        self.ambience = ambience
         // 雪山：满眼是太阳直射的雪，按别的关的曝光整片雪面都顶到纯白、看不出起伏。像拍雪景一样收小光圈，天也跟着更蓝
         if scene == .snow { settings.exposure = 5.6 }
+        settings.exposure *= ambience.exposureScale
 
         /// 用到函数常量的函数必须带常量值特化以后才能建管线：平时 revealConstant = false（不带开场遮罩）
         func specialized(_ name: String, reveal: Bool) throws -> MTLFunction {
@@ -447,6 +442,8 @@ final class SceneRenderer: @unchecked Sendable {
         enc.setTexture(weather, index: 0)
         var sceneIndex = Int32(scene.rawValue)          // 每关的云不一样（Freefall.metal 的 weatherStyle）
         enc.setBytes(&sceneIndex, length: MemoryLayout<Int32>.stride, index: 0)
+        var cloudBias = ambience.clouds.bias            // 开始窗口里选的云量
+        enc.setBytes(&cloudBias, length: MemoryLayout<Float>.stride, index: 1)
         dispatch(enc, try kernel("generateWeather"), MTLSize(width: 1024, height: 1024, depth: 1))
 
         enc.setTexture(atoll, index: 0)

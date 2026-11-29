@@ -176,7 +176,7 @@ final class ImmersiveRenderer: @unchecked Sendable {
 
     init(_ layerRenderer: LayerRenderer, handsEnabled: Bool, watchOnLeft: Bool, gloves: Bool, toggleSteering: Bool,
          perfTest: Bool = false, skin: SkinChoice = SkinChoice(), skinUnlocks: SkinUnlocks = SkinUnlocks(),
-         practice: Bool = false, autoFlare: Bool = true, jumpScene: JumpScene) throws {
+         practice: Bool = false, autoFlare: Bool = true, jumpScene: JumpScene, ambience: Ambience = Ambience()) throws {
         self.layerRenderer = layerRenderer
         self.handsEnabled = handsEnabled && HandTrackingProvider.isSupported
         self.watchOnLeft = watchOnLeft
@@ -191,7 +191,7 @@ final class ImmersiveRenderer: @unchecked Sendable {
                                   depthFormat: layerRenderer.configuration.depthFormat,
                                   maxViewCount: layerRenderer.properties.viewCount,
                                   queue: queue, scene: jumpScene, gloveDirectory: Bundle.main.resourceURL,
-                                  barOnLeft: !watchOnLeft)
+                                  barOnLeft: !watchOnLeft, ambience: ambience)
         // 从上一跳这一关用到的画质档位开始（回退一档试试能不能更好）
         qualityLevel = max(0, min(UserDefaults.standard.integer(forKey: Self.qualityKey(jumpScene)) - 1,
                                   SceneRenderer.maxAutoQuality))
@@ -224,13 +224,14 @@ final class ImmersiveRenderer: @unchecked Sendable {
     @MainActor
     static func start(_ layerRenderer: LayerRenderer, handsEnabled: Bool, watchOnLeft: Bool, gloves: Bool, toggleSteering: Bool,
                       perfTest: Bool = false, skin: SkinChoice = SkinChoice(), skinUnlocks: SkinUnlocks = SkinUnlocks(),
-                      practice: Bool = false, autoFlare: Bool = true, scene: JumpScene) {
+                      practice: Bool = false, autoFlare: Bool = true, scene: JumpScene,
+                      ambience: Ambience = Ambience()) {
         let renderer: ImmersiveRenderer
         do {
             renderer = try ImmersiveRenderer(layerRenderer, handsEnabled: handsEnabled, watchOnLeft: watchOnLeft,
                                              gloves: gloves, toggleSteering: toggleSteering, perfTest: perfTest,
                                              skin: skin, skinUnlocks: skinUnlocks, practice: practice,
-                                             autoFlare: autoFlare, jumpScene: scene)
+                                             autoFlare: autoFlare, jumpScene: scene, ambience: ambience)
         } catch {
             log.error("无法创建渲染器：\(error.localizedDescription)")
             return

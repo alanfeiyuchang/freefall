@@ -298,12 +298,20 @@ static inline float islandForest(float2 p) {
 // MARK: - 火山：破火山口（一大片平地，四周是陡的口壁），里面一座正在喷的小火山锥，熔岩往外流
 
 static inline float lavaFlowDistance(float2 p) {
-    // 两条熔岩流：一条往右下（从靶的下方 500 米经过），一条往左
+    // 两条主熔岩流：一条往右下（从靶的下方 500 米经过），一条往左；c~g 是后加的分叉（离靶 550 米以上，不挡开伞点到靶的那一段）。
+    // 和 Swift 的 TerrainField.lavaSegments 一致
     float2 a0 = CONE_CENTER, a1 = float2(-150.0f, -1080.0f), a2 = float2(250.0f, -1180.0f), a3 = float2(700.0f, -1430.0f);
     float2 b1 = float2(-880.0f, -720.0f), b2 = float2(-1250.0f, -330.0f);
+    float2 c1 = float2(-760.0f, -1300.0f), c2 = float2(-820.0f, -1750.0f), c3 = float2(-600.0f, -2050.0f);
+    float2 d1 = float2(-1150.0f, -1050.0f), d2 = float2(-1500.0f, -1150.0f);
+    float2 e1 = float2(520.0f, -1650.0f), e2 = float2(380.0f, -2000.0f);
+    float2 f1 = float2(1100.0f, -1500.0f), f2 = float2(1450.0f, -1250.0f);
+    float2 g1 = float2(-650.0f, -450.0f), g2 = float2(-500.0f, 50.0f), g3 = float2(-650.0f, 450.0f);
     float d = 1e9f;
-    float2 seg[5][2] = { {a0, a1}, {a1, a2}, {a2, a3}, {a0, b1}, {b1, b2} };
-    for (int i = 0; i < 5; i++) {
+    float2 seg[17][2] = { {a0, a1}, {a1, a2}, {a2, a3}, {a0, b1}, {b1, b2},
+                          {a0, c1}, {c1, c2}, {c2, c3}, {b1, d1}, {d1, d2}, {a2, e1}, {e1, e2}, {a3, f1}, {f1, f2},
+                          {a0, g1}, {g1, g2}, {g2, g3} };
+    for (int i = 0; i < 17; i++) {
         float2 pa = p - seg[i][0], ba = seg[i][1] - seg[i][0];
         float t = saturate(dot(pa, ba) / dot(ba, ba));
         d = min(d, length(pa - ba * t));
