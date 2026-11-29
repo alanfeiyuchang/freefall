@@ -31,7 +31,7 @@ struct FreefallApp: App {
                                         perfTest: AppModel.shared.perfTest,
                                         skin: AppModel.shared.skin, skinUnlocks: AppModel.shared.skinUnlocks,
                                         practice: AppModel.shared.practice, autoFlare: AppModel.shared.autoFlare,
-                                        scene: AppModel.shared.scene)
+                                        scene: AppModel.shared.scene, ambience: AppModel.shared.ambience)
                 // 性能测试、练习只管这一跳：渲染器拿到开关以后就复位（中途按表冠退出也不会留着）
                 AppModel.shared.perfTest = false
                 AppModel.shared.practice = false

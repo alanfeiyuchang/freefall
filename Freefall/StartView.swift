@@ -353,6 +353,26 @@ struct StartView: View {
                 }
             }
             .pickerStyle(.segmented)
+            // 第二排：这一跳的时间和云量（玩家建议的：换个时间、多一点云）
+            HStack(spacing: 26) {
+                setting("时间") {
+                    Picker("时间", selection: $model.timeOfDay) {
+                        Text("清晨").tag(Ambience.TimeOfDay.morning)
+                        Text("白天").tag(Ambience.TimeOfDay.day)
+                        Text("黄昏").tag(Ambience.TimeOfDay.evening)
+                    }
+                    .fixedSize()
+                }
+                setting("云") {
+                    Picker("云", selection: $model.cloudAmount) {
+                        Text("少").tag(Ambience.Clouds.few)
+                        Text("正常").tag(Ambience.Clouds.normal)
+                        Text("多").tag(Ambience.Clouds.many)
+                    }
+                    .fixedSize()
+                }
+            }
+            .pickerStyle(.segmented)
             if !model.perfReport.isEmpty {
                 // 上一次性能测试的结果（从 Mac 收不到输出时，可以在这里看 / 截图）
                 ScrollView {
