@@ -40,9 +40,18 @@ let library = try device.makeLibrary(URL: URL(fileURLWithPath: args[1]))
 let queue = device.makeCommandQueue()!
 /// 戴手套（默认，和 app 一样）；GLOVES=0 画肤色的替身手（代替真机上透视进来的真手）
 let useGloves = env["GLOVES"] != "0"
-/// TIME=0/1/2：清晨 / 白天（默认）/ 黄昏；CLOUDS=0/1/2：云少 / 正常（默认）/ 多（开始窗口设置条里的「时间」「云」）
+/// TIME=0/1/2：清晨 / 白天（默认）/ 黄昏（开始窗口设置条里的「时间」）。
+/// 云：CLOUDSET=n 用这一关候选里的第 n 套（Ambience.cloudSets，0 是原来那套，默认）；
+/// 挑候选时用 CLOUDSEED、CLOUDBIAS 直接指定（不设就是 CLOUDSET 那套的）
+let cloudSet: Ambience.CloudSet = {
+    let sets = Ambience.cloudSets(for: jumpScene)
+    var c = sets[min(max(env["CLOUDSET"].flatMap(Int.init) ?? 0, 0), sets.count - 1)]
+    if let s = env["CLOUDSEED"].flatMap(UInt32.init) { c.seed = s }
+    if let b = env["CLOUDBIAS"].flatMap(Float.init) { c.bias = b }
+    return c
+}()
 let ambience = Ambience(time: env["TIME"].flatMap(Int.init).flatMap(Ambience.TimeOfDay.init(rawValue:)) ?? .day,
-                        clouds: env["CLOUDS"].flatMap(Int.init).flatMap(Ambience.Clouds.init(rawValue:)) ?? .normal)
+                        clouds: cloudSet)
 let renderer = try SceneRenderer(device: device, library: library, colorFormat: .bgra8Unorm_srgb,
                                  depthFormat: .depth32Float, maxViewCount: 2, queue: queue, scene: jumpScene,
                                  gloveDirectory: env["GLOVES_DIR"].map { URL(fileURLWithPath: $0) },
