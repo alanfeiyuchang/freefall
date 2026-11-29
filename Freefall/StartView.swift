@@ -43,6 +43,12 @@ struct StartView: View {
             header
             carousel
             pageDots
+            if !skinsComplete(currentScene) {
+                // 卡片右上角两个徽章是什么、怎么亮：所有关一开始都能跳，徽章只管这一关的皮肤
+                Label("每一关都能跳 · 落进降落点拿伞，落进黄色靶心拿手套", systemImage: "scope")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
             HStack(spacing: 18) {
                 skinsButton
                 jumpButton
@@ -258,6 +264,11 @@ struct StartView: View {
                 .padding(.vertical, 6)
         }
         .disabled(model.isFalling)
+    }
+
+    /// 这一关的伞和手套都拿到了
+    private func skinsComplete(_ scene: JumpScene) -> Bool {
+        model.skinUnlocks.canopies.contains(scene) && model.skinUnlocks.gloves.contains(scene)
     }
 
     /// 卡片转到的这一关：转盘实际停着的那一张

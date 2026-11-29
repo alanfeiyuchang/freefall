@@ -239,8 +239,14 @@ struct SkinBadge: View {
 
     var body: some View {
         ZStack {
+            // 没拿到的：半透明底 + 虚线圈，不画锁。以前右下角挂一把小锁，玩家（Reddit 上的反馈）以为是关卡锁着、
+            // 不知道每一关都能直接跳；锁的是这一关的皮肤，开始窗口转盘下面有一行说怎么拿
             Circle()
-                .fill(unlocked ? AnyShapeStyle(Color.orange) : AnyShapeStyle(.black.opacity(0.45)))
+                .fill(unlocked ? AnyShapeStyle(Color.orange) : AnyShapeStyle(.black.opacity(0.4)))
+            if !unlocked {
+                Circle()
+                    .strokeBorder(.white.opacity(0.6), style: StrokeStyle(lineWidth: 1.5, dash: [3, 2.5]))
+            }
             Group {
                 if kind == .canopy {
                     CanopyGlyph()
@@ -253,14 +259,6 @@ struct SkinBadge: View {
                 }
             }
             .opacity(unlocked ? 1 : 0.55)
-            if !unlocked {
-                Image(systemName: "lock.fill")
-                    .font(.system(size: 9, weight: .bold))
-                    .foregroundStyle(.white)
-                    .padding(3)
-                    .background(Circle().fill(.black.opacity(0.7)))
-                    .offset(x: 11, y: 11)
-            }
         }
         .frame(width: 32, height: 32)
         .accessibilityElement()
