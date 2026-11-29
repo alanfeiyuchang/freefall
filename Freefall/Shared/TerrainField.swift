@@ -139,7 +139,10 @@ enum TerrainField {
         let riparian = smooth(70, 35, river) * smooth(riverHalfWidth + 4, riverHalfWidth + 12, river)
             * smooth(-0.25, 0.05, fbm(p / 120 + SIMD2(3.3, 9.9), 3))
         let f = max(smooth(0.1, 0.2, patches), riparian)
-        return f * smooth(200, 260, r)
+        // 河和池塘里、岸边几米不长树：成片的林子（patches）以前不看水，有几棵长在池塘水面上
+        let shore = smooth(riverHalfWidth + 3, riverHalfWidth + 10, river)
+            * smooth(pondRadius + 3, pondRadius + 12, simd_length(p - pondCenter))
+        return f * shore * smooth(200, 260, r)
     }
 
     // MARK: - 高山

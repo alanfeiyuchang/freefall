@@ -179,7 +179,10 @@ static inline float grasslandForest(float2 p) {
     float riparian = tSmooth(70.0f, 35.0f, river) * tSmooth(RIVER_HALF_WIDTH + 4.0f, RIVER_HALF_WIDTH + 12.0f, river)
                    * tSmooth(-0.25f, 0.05f, tFbm(p / 120.0f + float2(3.3f, 9.9f), 3));
     float f = max(tSmooth(0.1f, 0.2f, patches), riparian);
-    return f * tSmooth(200.0f, 260.0f, r);
+    // 河和池塘里、岸边几米不长树（和 Swift 的 grasslandForest 一致）
+    float shore = tSmooth(RIVER_HALF_WIDTH + 3.0f, RIVER_HALF_WIDTH + 10.0f, river)
+                * tSmooth(POND_RADIUS + 3.0f, POND_RADIUS + 12.0f, length(p - POND_CENTER));
+    return f * shore * tSmooth(200.0f, 260.0f, r);
 }
 
 // MARK: - 高山：U 形谷，两边是陡峭的岩壁和山峰，谷底有草甸、溪流、林子
