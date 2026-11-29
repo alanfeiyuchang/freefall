@@ -442,8 +442,10 @@ final class SceneRenderer: @unchecked Sendable {
         enc.setTexture(weather, index: 0)
         var sceneIndex = Int32(scene.rawValue)          // 每关的云不一样（Freefall.metal 的 weatherStyle）
         enc.setBytes(&sceneIndex, length: MemoryLayout<Int32>.stride, index: 0)
-        var cloudBias = ambience.clouds.bias            // 开始窗口里选的云量
+        var cloudBias = ambience.clouds.bias            // 这一跳抽到的那套云（Ambience.CloudSet）
+        var cloudSeed = ambience.clouds.seed
         enc.setBytes(&cloudBias, length: MemoryLayout<Float>.stride, index: 1)
+        enc.setBytes(&cloudSeed, length: MemoryLayout<UInt32>.stride, index: 2)
         dispatch(enc, try kernel("generateWeather"), MTLSize(width: 1024, height: 1024, depth: 1))
 
         enc.setTexture(atoll, index: 0)

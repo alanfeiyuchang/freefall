@@ -149,13 +149,15 @@ static inline WeatherStyle weatherStyle(int scene) {
 kernel void generateWeather(texture2d<float, access::write> out [[texture(0)]],
                             constant int &sceneId [[buffer(0)]],
                             constant float &cloudBias [[buffer(1)]],
+                            constant uint &cloudSeed [[buffer(2)]],
                             uint2 gid [[thread_position_in_grid]]) {
     uint2 size = uint2(out.get_width(), out.get_height());
     if (any(gid >= size)) return;
     float2 uv = (float2(gid) + 0.5f) / float2(size);
     float2 xz = (uv - 0.5f) * WEATHER_TILE;
     WeatherStyle st = weatherStyle(sceneId);
-    // 开始窗口里选的云量（Ambience.Clouds.bias）：小积云、大积云一起多或少；塔和下雨的碎积云层不动
+    // 这一跳抽到的那套云（Ambience.CloudSet）：换一批积云的位置，多一点或少一点；塔和下雨的碎积云层不动
+    st.seed += cloudSeed;
     st.smallBias += cloudBias;
     st.mediumBias += cloudBias * 0.85f;
 
