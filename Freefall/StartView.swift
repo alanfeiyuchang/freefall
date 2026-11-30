@@ -122,6 +122,13 @@ struct StartView: View {
             // 第一次打开：系统自己的授权弹窗直接出来，不用先点什么；已经拒绝过的系统不会再问，就是 HandAccessSheet
             handAccess = await HandAccess.query()
             if handAccess == .refused(canAskAgain: true) { handAccess = await HandAccess.request() }
+            // 调试：一直轮着换时间，和手点选择器一样的淡入淡出
+            while DebugOptions.cycleTime, !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(2.5))
+                let all = Ambience.TimeOfDay.allCases
+                let next = all[(all.firstIndex(of: model.timeOfDay)! + 1) % all.count]
+                withAnimation(.easeInOut(duration: 0.6)) { model.timeOfDay = next }
+            }
             guard DebugOptions.autoEnter, !model.isFalling, handAccess == .granted else { return }
             await jump()
         }
