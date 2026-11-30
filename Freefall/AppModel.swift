@@ -57,7 +57,8 @@ final class AppModel {
         let fresh = amounts.filter { $0 != lastCloudBias[scene] }
         let bias = (fresh.isEmpty ? amounts : fresh).randomElement() ?? 0
         lastCloudBias[scene] = bias
-        let clouds = sets.filter { $0.bias == bias }.randomElement() ?? .original
+        var clouds = sets.filter { $0.bias == bias }.randomElement() ?? .original
+        clouds.towerBearing = Float.random(in: Ambience.CloudSet.towerBearingRange)   // 塔也每跳换个方位
         return Ambience(time: timeOfDay, clouds: clouds)
     }
     /// 真手现在藏没藏起来（戴手套时：开场在房间里还看得到真手，握住扶杆、手套长出来以后才藏，见 FreefallApp）

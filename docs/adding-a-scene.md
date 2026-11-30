@@ -76,7 +76,7 @@ names below are what you need — a translator handles the rest.*
 
 ## 第二步：做完整
 
-7. **画面**：`weatherStyle`（这一关的云：种子、云塔位置、多少）、`sceneGroundAlbedo` 加 `case 7`、
+7. **画面**：`weatherStyle`（这一关的云：种子、云塔原来的位置（每跳只保留它离起跳点的距离、方位随机）、多少）、`sceneGroundAlbedo` 加 `case 7`、
    满屏雪这种很亮的关在 `SceneRenderer` 里调曝光、有海的话加进 `seaLevel`，以及 `Terrain.h` 里水、树冠、陡壁岩层这些细节分支（搜 `SCENE_ALPINE`、`SCENE_ISLAND` 看别的关怎么做）。
 8. **道具**：新建 `Freefall/Shared/PropsXxx.swift`，参照 `PropsAlpine.swift` 或 `PropsSnow.swift`，用 `PropScatter.spots(scene:…)` 撒点，
    会撞的东西放进 `obstacles`。**文件要放在 `Freefall/Shared/`**：离屏工具只编译这个目录。
@@ -95,7 +95,8 @@ names below are what you need — a translator handles the rest.*
     还有新提示、新结果说明；然后 `python3 tools/l10n/make.py`。
     make.py 只检查每行十种语言齐不齐、占位符对不对，**不会扫代码**：漏了的 `String(localized:)` 不报错，所有语言都显示中文原文。
 12. **卡片图和皮肤缩略图**（缺了不报错，显示一块灰色）：
-    - 关卡卡片：`SCENE=7 NOHUD=1 tools/render-check/run.sh <目录> shots card` → 裁成 3:4、540×720 → `Freefall/Resources/Cards/card_<key>.jpg`。
+    - 关卡卡片：`SCENE=7 NOHUD=1 TIME=1 tools/render-check/run.sh <目录> shots card` → 裁成 3:4、540×720 → `Freefall/Resources/Cards/card_<key>.jpg`。
+      早晚各一张同机位的：`TIME=0` → `card_<key>_morning.jpg`，`TIME=2` → `card_<key>_evening.jpg`（缺了就显示白天那张，换时间时不会淡入淡出）。
       默认低头 30° 朝靶看；要别的角度，改 `tools/render-check/main.swift` 里 `card` 镜头的 `pitch`。
     - 皮肤缩略图：`SKINS=7 tools/render-check/run.sh <目录> shots xh_canopy,x1_ring` → 裁成 3:2、800×534 →
       `Freefall/Resources/Skins/skin_canopy_<key>.jpg`、`skin_gloves_<key>.jpg`。

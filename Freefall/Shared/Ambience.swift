@@ -10,11 +10,18 @@ struct Ambience: Sendable, Equatable {
 
     /// 一套云：传给 Freefall.metal 的 generateWeather。
     /// seed 加在这一关的噪声种子上（积云换一批位置），bias 加在小积云、大积云的门槛上（正 = 更多，负 = 更晴）。
-    /// 只动随机撒的积云，那座积云塔和会下雨的碎积云层不动（雨、淋湿手套按那层算，CPU 上也有一份）
+    /// towerBearing：那座积云塔挪到哪个方位（弧度，0 = 起跳时面朝的正前方，正 = 往右；离起跳点的距离照这一关原来的）。
+    /// nil = 这一关原来的位置。每跳随机一个（AppModel.jumpAmbience）：不然开跳时眼前总是同一座塔。
+    /// 会下雨的碎积云层不动（雨、淋湿手套按那层算，CPU 上也有一份）
     struct CloudSet: Sendable, Equatable {
         var seed: UInt32
         var bias: Float
+        var towerBearing: Float? = nil
         static let original = CloudSet(seed: 0, bias: 0)
+
+        /// 塔随机挪的范围：正前方左右各 110° 以内。后面不放：左后方是会下雨的碎积云层，
+        /// 正后方是舱里等着时飞机飞过的那一条（等得越久出舱点越往后），塔放那里会在舱里、出舱时一头扎进塔里
+        static let towerBearingRange: ClosedRange<Float> = -110 * .pi / 180 ... 110 * .pi / 180
     }
 
     var time: TimeOfDay = .day
@@ -23,9 +30,11 @@ struct Ambience: Sendable, Equatable {
     /// 太阳（世界方向，指向太阳）。白天是原来的：
     /// 环礁、天空之城：仰角 32°，在起跳那一刻你面朝方向的左前方 25°（迎光看云有亮边，回头看是顺光的白云）。
     /// 地形关：仰角 50°，从山谷上游的左后方顺着谷照下来——低的太阳横着照进山谷，两边的山会把整个谷底挡在影子里。
-    /// 清晨、黄昏：太阳贴着地平线（5°、2°），方位往两边转开，伞下朝靶飞时在侧面，不正对着靶晃眼。
-    /// 颜色全靠大气自己算：太阳越低，阳光穿过的空气越厚，蓝光散掉，剩下金色（5°）到橙粉色（2°）。
-    /// 一开始用的 14°、5.5° 在头显里和白天分不出来（Mac 上出图对比也只是影子方向变了），所以压得这么低。
+    /// 清晨、黄昏：太阳贴着地平线（1.5°、2°），方位往两边转开，伞下朝靶飞时在侧面，不正对着靶晃眼。
+    /// 颜色全靠大气自己算：太阳越低，阳光穿过的空气越厚，蓝光散掉，剩下橙红色。
+    /// 一开始用的 14°、5.5° 在头显里和白天分不出来（Mac 上出图对比也只是影子方向变了），所以压得这么低；
+    /// 清晨又从 5° 压到 1.5°、曝光也补得少：要的是天刚亮、整体偏暗的样子，和黄昏也分得开。
+    /// 再低就不行：太阳到了地平线以下，这套大气只剩天光，整片发黑，环礁的礁缘还会出一圈破图（试过 -1°）。
     /// 地形关伞下谷底会在山影里，暗一些，靶还看得见，这正是早晚的样子
     func sunDirection(for scene: JumpScene) -> SIMD3<Float> {
         let deg = Float.pi / 180
@@ -41,7 +50,7 @@ struct Ambience: Sendable, Equatable {
             dayElevation = 32 * deg
         }
         let (turn, elevation): (Float, Float) = switch time {
-        case .morning: (-70 * deg, 5 * deg)
+        case .morning: (-70 * deg, 1.5 * deg)
         case .day: (0, dayElevation)
         case .evening: (65 * deg, 2 * deg)
         }
@@ -74,7 +83,7 @@ struct Ambience: Sendable, Equatable {
     /// 不补满：早晚本来就该比中午暗、偏暖（以前补得太多，暗下来这个最明显的信号也被补掉了）
     var exposureScale: Float {
         switch time {
-        case .morning: 2.0
+        case .morning: 1.5
         case .day: 1
         case .evening: 2.6
         }

@@ -2,7 +2,8 @@ import ARKit
 import SwiftUI
 import UIKit
 
-/// 开始窗口：左右滑的关卡卡片（每关一张截图），顶上是这一关和所有关落地离降落点最近的一次，设置在窗口下面的浮条里（文字）。
+/// 开始窗口：左右滑的关卡卡片（每关一张截图，按选的时间换），卡片下面选时间，顶上是这一关和所有关落地离降落点最近的一次，
+/// 其余设置在窗口下面的浮条里（文字）。
 struct StartView: View {
     static let windowID = "start"
     static let spaceID = "fall"
@@ -43,6 +44,7 @@ struct StartView: View {
             header
             carousel
             pageDots
+            timePicker
             if !skinsComplete(currentScene) {
                 // 卡片右上角两个徽章是什么、怎么亮：所有关一开始都能跳，徽章只管这一关的皮肤
                 Label("每一关都能跳 · 落进降落点拿伞，落进黄色靶心拿手套", systemImage: "scope")
@@ -193,7 +195,7 @@ struct StartView: View {
             ScrollView(.horizontal) {
                 LazyHStack(spacing: 28) {
                     ForEach(JumpScene.allCases) { scene in
-                        SceneCard(scene: scene, size: cardSize, selected: selection == scene.id,
+                        SceneCard(scene: scene, time: model.timeOfDay, size: cardSize, selected: selection == scene.id,
                                   canopyUnlocked: model.skinUnlocks.canopies.contains(scene),
                                   glovesUnlocked: model.skinUnlocks.gloves.contains(scene))
                             .scrollTransition(.interactive, axis: .horizontal) { content, phase in
@@ -251,6 +253,21 @@ struct StartView: View {
         }
         .animation(.snappy, value: selection)
         .accessibilityHidden(true)
+    }
+
+    /// 这一跳的时间（玩家建议的），紧挨在卡片下面：一换，卡片图就淡入成同一个机位、那个时间的样子。
+    /// 云不用选，每跳随机抽一套（见 Ambience.cloudSets）
+    private var timePicker: some View {
+        setting("时间") {
+            Picker("时间", selection: $model.timeOfDay.animation(.easeInOut(duration: 0.6))) {
+                Text("清晨").tag(Ambience.TimeOfDay.morning)
+                Text("白天").tag(Ambience.TimeOfDay.day)
+                Text("黄昏").tag(Ambience.TimeOfDay.evening)
+            }
+            .pickerStyle(.segmented)
+            .fixedSize()
+        }
+        .disabled(model.isFalling)
     }
 
     // MARK: 跳、皮肤
@@ -353,16 +370,6 @@ struct StartView: View {
                     .pickerStyle(.menu)
                     .fixedSize()
                 }
-            }
-            .pickerStyle(.segmented)
-            // 第二排：这一跳的时间（玩家建议的；云不用选，每跳随机抽一套，见 Ambience.cloudSets）
-            setting("时间") {
-                Picker("时间", selection: $model.timeOfDay) {
-                    Text("清晨").tag(Ambience.TimeOfDay.morning)
-                    Text("白天").tag(Ambience.TimeOfDay.day)
-                    Text("黄昏").tag(Ambience.TimeOfDay.evening)
-                }
-                .fixedSize()
             }
             .pickerStyle(.segmented)
 #if DEV_TOOLS
@@ -508,9 +515,12 @@ struct HandAccessSheet: View {
     }
 }
 
-/// 一关的卡片：截图和关名（别的字都不放：介绍只留给旁白）
+/// 一关的卡片：截图和关名（别的字都不放：介绍只留给旁白）。
+/// 截图按选的时间换：每关早、中、晚三张是同一套云、同一个机位（render-check 的 card 镜头，TIME=0/1/2），
+/// 换时间时新图淡入、旧图淡出，看起来像同一个地方天亮了 / 天黑了
 struct SceneCard: View {
     let scene: JumpScene
+    var time: Ambience.TimeOfDay = .day
     let size: CGSize
     let selected: Bool
     /// 这一关的伞、手套和袖子解锁了没有（卡片右上角两个小徽章）
@@ -521,13 +531,18 @@ struct SceneCard: View {
 
     var body: some View {
         ZStack {
-            if let image = UIImage(named: "card_\(scene.key).jpg") {
-                Image(uiImage: image)
-                    .resizable()
-                    .scaledToFill()
-            } else {
-                Color.gray
+            // 每个时间一张图、按时间区分身份：换时间时是两张图叠着交叉淡入淡出，不是一下子跳过去
+            Group {
+                if let image = Self.image(scene, time) {
+                    Image(uiImage: image)
+                        .resizable()
+                        .scaledToFill()
+                } else {
+                    Color.gray
+                }
             }
+            .id(time)
+            .transition(.opacity)
         }
         .frame(width: size.width, height: size.height)
         .overlay(alignment: .bottom) {
@@ -553,6 +568,16 @@ struct SceneCard: View {
         .accessibilityElement(children: .combine)
         .accessibilityLabel(String(localized: "\(scene.name)：\(scene.blurb)"))
         .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+
+    /// 白天是 card_<key>.jpg，早晚是 card_<key>_morning.jpg / card_<key>_evening.jpg；早晚的图缺了就用白天的
+    static func image(_ scene: JumpScene, _ time: Ambience.TimeOfDay) -> UIImage? {
+        let suffix = switch time {
+        case .morning: "_morning"
+        case .day: ""
+        case .evening: "_evening"
+        }
+        return UIImage(named: "card_\(scene.key)\(suffix).jpg") ?? UIImage(named: "card_\(scene.key).jpg")
     }
 }
 
