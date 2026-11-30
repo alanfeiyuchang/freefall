@@ -17,6 +17,9 @@
 > **2026-11-30**：1.1 准备中：可选时间（清晨 / 白天 / 黄昏，卡片图按时间淡入淡出）、每跳换一档云量、积云塔每跳换方位、火山熔岩分叉、地平线云的缝。
 > `MARKETING_VERSION` 改成 1.1，十种语言的「此版本新增内容」写在 `metadata/*.md` 的 whats_new；推送这个分支后 Xcode Cloud 编 1.1 并上传。
 > 同样的功能改动从 origin/master 切 `claude/time-clouds-to-master` 挑过去合进了 master（master 保留性能测试等开发功能）。
+> 推送后 Xcode Cloud 编出 1.1 (6)。App Store Connect 里建了 visionOS 1.1 版本（Prepare for Submission），十一个本地化（含墨西哥西语）的
+> 「此版本新增内容」已填并从服务器读回核对过，build 选的是 1.1 (6)；发布方式沿用：审核通过后自动发布、一次推给所有人、保留评分。
+> 截图、描述、关键词、推广文本没改（截图里还没有清晨 / 黄昏）。**还没做**：点「Add for Review」提交审核；把 build 6 放进 TestFlight「公开链接」组（要过 TestFlight 审核）。
 > 还没做：审核联系人信息（姓名、电话、邮箱）、预览视频（已剪好 `build/appstore-upload/freefall-preview.mp4`，等你确认），然后点「Add for Review」提交。
 
 ✅ 已在 release 分支上做好 · ⬜ 还要做 · 🔶 要你决定 / 要你在 App Store Connect 或头显上操作
