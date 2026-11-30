@@ -2,7 +2,7 @@ import simd
 
 /// 一跳的时间和云。只在开跳时定一次：太阳方向、天空和云的光照、云的分布都在启动时预算
 /// （SceneRenderer.precompute），中途不变。默认（白天、原来那套云）就是改之前的样子。
-/// 时间是开始窗口里选的（记住）；云每跳从这一关挑好的几套里随机抽（Reddit 上玩家的建议：换个时间、云多一点、有时晴天）
+/// 时间是开始窗口里选的（记住）；云每跳随机换一档云量（Reddit 上玩家的建议：换个时间、云多一点、有时晴天）
 struct Ambience: Sendable, Equatable {
     enum TimeOfDay: Int, CaseIterable, Sendable {
         case morning, day, evening
@@ -23,8 +23,10 @@ struct Ambience: Sendable, Equatable {
     /// 太阳（世界方向，指向太阳）。白天是原来的：
     /// 环礁、天空之城：仰角 32°，在起跳那一刻你面朝方向的左前方 25°（迎光看云有亮边，回头看是顺光的白云）。
     /// 地形关：仰角 50°，从山谷上游的左后方顺着谷照下来——低的太阳横着照进山谷，两边的山会把整个谷底挡在影子里。
-    /// 清晨、黄昏：太阳低（14°、5.5°），方位往两边转开，伞下朝靶飞时在侧面，不正对着靶晃眼。
-    /// 地形关的谷底会有一部分在山影里，这正是早晚的样子
+    /// 清晨、黄昏：太阳贴着地平线（5°、2°），方位往两边转开，伞下朝靶飞时在侧面，不正对着靶晃眼。
+    /// 颜色全靠大气自己算：太阳越低，阳光穿过的空气越厚，蓝光散掉，剩下金色（5°）到橙粉色（2°）。
+    /// 一开始用的 14°、5.5° 在头显里和白天分不出来（Mac 上出图对比也只是影子方向变了），所以压得这么低。
+    /// 地形关伞下谷底会在山影里，暗一些，靶还看得见，这正是早晚的样子
     func sunDirection(for scene: JumpScene) -> SIMD3<Float> {
         let deg = Float.pi / 180
         // 白天的方位角（世界 xz 平面里的方向）和仰角
@@ -39,39 +41,42 @@ struct Ambience: Sendable, Equatable {
             dayElevation = 32 * deg
         }
         let (turn, elevation): (Float, Float) = switch time {
-        case .morning: (-70 * deg, 14 * deg)
+        case .morning: (-70 * deg, 5 * deg)
         case .day: (0, dayElevation)
-        case .evening: (65 * deg, 5.5 * deg)
+        case .evening: (65 * deg, 2 * deg)
         }
         let c = cos(turn), s = sin(turn)
         let h = SIMD2(base.x * c - base.y * s, base.x * s + base.y * c)
         return simd_normalize(SIMD3(h.x * cos(elevation), sin(elevation), h.y * cos(elevation)))
     }
 
-    /// 每关的几套云（第 0 套是原来那套），每跳随机抽一套。bias -0.3 的是晴天（只剩零星几朵），0.1 的是多云。
+    /// 每关的几套云（第 0 套是原来那套）。按云量分档：bias -0.3 晴天（只剩零星几朵）、-0.15 少云、0 正常（几个种子）、0.1 多云。
+    /// 每跳先抽一档、不和上一跳同档，再在档里抽一套（见 AppModel.jumpAmbience）：
+    /// 只换种子的几套云量一样，连跳几次看不出差别，所以按云量换档，换种子只是让同一档也不重样。
+    /// 高山、雪山满地是雪，零星几朵积云多一点少一点几乎看不出来，那两关的变化主要靠时间。
     /// 每套都用 render-check 出图看过（伞下朝靶看不被挡）、按云最多的三个镜头量过 GPU 耗时，
     /// 比原来那套贵 10% 以上的不要（这台 Mac 上的抖动大约 ±10%）。所以各关数量不一样：
     /// 火山的天本来就让给烟柱，加一点云就贵 15%，只留得下两套；天空之城岛下面的积云就是云海，不要晴天
     static func cloudSets(for scene: JumpScene) -> [CloudSet] {
         let pairs: [(UInt32, Float)] = switch scene {
-        case .atoll: [(11, 0), (37, 0), (53, 0), (37, 0.1), (23, -0.3)]
-        case .grassland: [(23, 0), (53, 0), (11, 0.1), (23, -0.3)]
-        case .alpine: [(11, 0), (37, 0), (53, -0.3)]
-        case .snow: [(37, 0), (53, 0), (23, -0.3)]
-        case .island: [(23, 0), (53, 0), (37, 0.1), (53, -0.3)]
-        case .volcano: [(53, 0), (23, -0.3)]
-        case .sky: [(11, 0), (53, 0), (37, 0.1)]
+        case .atoll: [(11, 0), (37, 0), (53, 0), (37, 0.1), (11, -0.15), (23, -0.3)]
+        case .grassland: [(23, 0), (53, 0), (11, 0.1), (0, -0.15), (23, -0.3)]
+        case .alpine: [(11, 0), (37, 0), (0, -0.15), (53, -0.3)]
+        case .snow: [(37, 0), (53, 0), (0, -0.15), (23, -0.3)]
+        case .island: [(23, 0), (53, 0), (37, 0.1), (0, -0.15), (53, -0.3)]
+        case .volcano: [(53, 0), (0, -0.15), (23, -0.3)]
+        case .sky: [(11, 0), (53, 0), (37, 0.1), (0, -0.15)]
         }
         return [.original] + pairs.map { CloudSet(seed: $0.0, bias: $0.1) }
     }
 
     /// 曝光倍数：太阳低的时候照度小（穿过的空气厚、斜着照），像相机一样开大一点光圈，免得整片发黑。
-    /// 不补满：早晚本来就该比中午暗、偏暖
+    /// 不补满：早晚本来就该比中午暗、偏暖（以前补得太多，暗下来这个最明显的信号也被补掉了）
     var exposureScale: Float {
         switch time {
-        case .morning: 1.45
+        case .morning: 2.0
         case .day: 1
-        case .evening: 2.4
+        case .evening: 2.6
         }
     }
 }

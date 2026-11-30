@@ -51,15 +51,17 @@ final class AppModel {
     var timeOfDay: Ambience.TimeOfDay = Ambience.TimeOfDay(rawValue: UserDefaults.standard.object(forKey: "timeOfDay") as? Int ?? 1) ?? .day {
         didSet { UserDefaults.standard.set(timeOfDay.rawValue, forKey: "timeOfDay") }
     }
-    /// 每关上一跳抽到的是第几套云（不记住；只用来避免连着两跳一样）
-    private var lastCloudSet: [JumpScene: Int] = [:]
-    /// 这一跳的时间和云：云从这一关挑好的几套里随机抽一套，不和上一跳重复
+    /// 每关上一跳抽到的云量档（Ambience.CloudSet.bias；不记住，只用来让连着两跳的云量不一样）
+    private var lastCloudBias: [JumpScene: Float] = [:]
+    /// 这一跳的时间和云：先抽一档云量（晴 / 少云 / 正常 / 多云，不和上一跳同档），再在这档里随机抽一套
     func jumpAmbience(for scene: JumpScene) -> Ambience {
         let sets = Ambience.cloudSets(for: scene)
-        var pick = Int.random(in: 0..<sets.count)
-        if sets.count > 1, pick == lastCloudSet[scene] { pick = (pick + 1 + Int.random(in: 0..<(sets.count - 1))) % sets.count }
-        lastCloudSet[scene] = pick
-        return Ambience(time: timeOfDay, clouds: sets[pick])
+        let amounts = Set(sets.map(\.bias))
+        let fresh = amounts.filter { $0 != lastCloudBias[scene] }
+        let bias = (fresh.isEmpty ? amounts : fresh).randomElement() ?? 0
+        lastCloudBias[scene] = bias
+        let clouds = sets.filter { $0.bias == bias }.randomElement() ?? .original
+        return Ambience(time: timeOfDay, clouds: clouds)
     }
     /// 真手现在藏没藏起来（戴手套时：开场在房间里还看得到真手，握住扶杆、手套长出来以后才藏，见 FreefallApp）
     var realHandsHidden = false
