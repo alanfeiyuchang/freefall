@@ -446,6 +446,8 @@ final class SceneRenderer: @unchecked Sendable {
         var cloudSeed = ambience.clouds.seed
         enc.setBytes(&cloudBias, length: MemoryLayout<Float>.stride, index: 1)
         enc.setBytes(&cloudSeed, length: MemoryLayout<UInt32>.stride, index: 2)
+        var towerBearing = ambience.clouds.towerBearing ?? .nan   // NaN = 塔在这一关原来的位置
+        enc.setBytes(&towerBearing, length: MemoryLayout<Float>.stride, index: 3)
         dispatch(enc, try kernel("generateWeather"), MTLSize(width: 1024, height: 1024, depth: 1))
 
         enc.setTexture(atoll, index: 0)

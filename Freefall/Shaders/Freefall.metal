@@ -150,16 +150,21 @@ kernel void generateWeather(texture2d<float, access::write> out [[texture(0)]],
                             constant int &sceneId [[buffer(0)]],
                             constant float &cloudBias [[buffer(1)]],
                             constant uint &cloudSeed [[buffer(2)]],
+                            constant float &towerBearing [[buffer(3)]],
                             uint2 gid [[thread_position_in_grid]]) {
     uint2 size = uint2(out.get_width(), out.get_height());
     if (any(gid >= size)) return;
     float2 uv = (float2(gid) + 0.5f) / float2(size);
     float2 xz = (uv - 0.5f) * WEATHER_TILE;
     WeatherStyle st = weatherStyle(sceneId);
-    // 这一跳抽到的那套云（Ambience.CloudSet）：换一批积云的位置，多一点或少一点；塔和下雨的碎积云层不动
+    // 这一跳抽到的那套云（Ambience.CloudSet）：换一批积云的位置，多一点或少一点；下雨的碎积云层不动
     st.seed += cloudSeed;
     st.smallBias += cloudBias;
     st.mediumBias += cloudBias * 0.85f;
+    // 塔挪到这一跳抽到的方位（0 = 正前方 -z，正 = 往右 +x），离起跳点的距离不变；NaN = 原来的位置
+    if (!isnan(towerBearing)) {
+        st.tower = length(st.tower) * float2(sin(towerBearing), -cos(towerBearing));
+    }
 
     // 云团的疏密（十几公里一片）
     float cluster = perlinFbm(float3(uv * 4.0f, 0.5f), 4, 4, 31u + st.seed);
@@ -184,7 +189,8 @@ kernel void generateWeather(texture2d<float, access::write> out [[texture(0)]],
     // 起跳点附近 4 km 内少一点云，往下看得到海
     coverage *= mix(1.0f, 0.35f, exp(-dot(xz, xz) / (4000.0f * 4000.0f)));
 
-    // 一座大积云塔（浓积云）：下落的前半段你会从它旁边经过（环礁在左前方；各关的位置、大小见 weatherStyle，雪山没有）
+    // 一座大积云塔（浓积云）：下落的前半段你会从它旁边经过（原来的位置：环礁在左前方，各关见 weatherStyle，雪山没有；
+    // 每跳会转到前方左右 110° 以内的随机方位，见 Ambience.CloudSet.towerBearing）
     float ts = max(st.towerSize, 1e-3f);
     float dTower = length(xz - st.tower) / ts;
     float tower = smoothstep(1900.0f, 800.0f, dTower) * step(1e-3f, st.towerSize);
