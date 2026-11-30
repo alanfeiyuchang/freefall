@@ -47,6 +47,23 @@ final class AppModel {
     var autoFlare: Bool = UserDefaults.standard.object(forKey: "autoFlare") as? Bool ?? true {
         didSet { UserDefaults.standard.set(autoFlare, forKey: "autoFlare") }
     }
+    /// 时间（清晨 / 白天 / 黄昏），记住；见 Ambience
+    var timeOfDay: Ambience.TimeOfDay = Ambience.TimeOfDay(rawValue: UserDefaults.standard.object(forKey: "timeOfDay") as? Int ?? 1) ?? .day {
+        didSet { UserDefaults.standard.set(timeOfDay.rawValue, forKey: "timeOfDay") }
+    }
+    /// 每关上一跳抽到的云量档（Ambience.CloudSet.bias；不记住，只用来让连着两跳的云量不一样）
+    private var lastCloudBias: [JumpScene: Float] = [:]
+    /// 这一跳的时间和云：先抽一档云量（晴 / 少云 / 正常 / 多云，不和上一跳同档），再在这档里随机抽一套
+    func jumpAmbience(for scene: JumpScene) -> Ambience {
+        let sets = Ambience.cloudSets(for: scene)
+        let amounts = Set(sets.map(\.bias))
+        let fresh = amounts.filter { $0 != lastCloudBias[scene] }
+        let bias = (fresh.isEmpty ? amounts : fresh).randomElement() ?? 0
+        lastCloudBias[scene] = bias
+        var clouds = sets.filter { $0.bias == bias }.randomElement() ?? .original
+        clouds.towerBearing = Float.random(in: Ambience.CloudSet.towerBearingRange)   // 塔也每跳换个方位
+        return Ambience(time: timeOfDay, clouds: clouds)
+    }
     /// 真手现在藏没藏起来（戴手套时：开场在房间里还看得到真手，握住扶杆、手套长出来以后才藏，见 FreefallApp）
     var realHandsHidden = false
     /// 跳哪一关（记住上次的选择）

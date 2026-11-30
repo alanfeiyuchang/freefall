@@ -188,22 +188,16 @@ struct CloudHit {
     float depth;           // 按不透明度加权的平均距离（米），算空气透视用
 };
 
-static CloudHit marchClouds(float3 ro, float3 rd, float jitter, constant FrameUniforms &F,
-                            constant AtmosphereConstants &A, CloudMaps maps) {
-    CloudHit hit;
-    hit.radiance = 0.0f;
-    hit.transmittance = 1.0f;
-    hit.depth = 0.0f;
-
-    float ch = ro.y, mu = rd.y;
-    float off = maps.offset;
+/// 云层在这条视线上的范围（米）：x 进云层，y 出云层或碰到云底（不管地形，封顶 CLOUD_FAR）。y <= x 是碰不到云层。
+/// 云层 pass 步进用它；叠回画面时用它判断这条视线上的云有没有被地形截短（地形比 y 近才算，见 Freefall.metal 的 cloudsCutBySurface）
+static inline float2 cloudRange(float ch, float mu, float off, int scene) {
     // 火山的烟柱从火山口（比云底低）就开始冒，步进的下边界要放到火山口
-    float lowH = maps.scene == SCENE_VOLCANO ? min(CLOUD_MIN_H + off, CONE_TOP - 60.0f) : CLOUD_MIN_H + off;
+    float lowH = scene == SCENE_VOLCANO ? min(CLOUD_MIN_H + off, CONE_TOP - 60.0f) : CLOUD_MIN_H + off;
     float2 outer = sphereHits(ch, mu, CLOUD_MAX_H + off);
     float2 inner = sphereHits(ch, mu, lowH);
     float t0, t1;
     if (ch > CLOUD_MAX_H + off) {
-        if (outer.y <= 0.0f) return hit;
+        if (outer.y <= 0.0f) return float2(0.0f);
         t0 = max(outer.x, 0.0f);
         t1 = inner.x > 0.0f ? inner.x : outer.y;
     } else if (ch >= lowH) {
@@ -213,8 +207,23 @@ static CloudHit marchClouds(float3 ro, float3 rd, float jitter, constant FrameUn
         t0 = max(inner.y, 0.0f);
         t1 = outer.y;
     }
+    return float2(t0, min(t1, CLOUD_FAR));
+}
+
+static CloudHit marchClouds(float3 ro, float3 rd, float jitter, constant FrameUniforms &F,
+                            constant AtmosphereConstants &A, CloudMaps maps) {
+    CloudHit hit;
+    hit.radiance = 0.0f;
+    hit.transmittance = 1.0f;
+    hit.depth = 0.0f;
+
+    float ch = ro.y, mu = rd.y;
+    float2 range = cloudRange(ch, mu, maps.offset, maps.scene);
+    if (range.y <= range.x) return hit;
+    float off = maps.offset;
+    float t0 = range.x, t1 = range.y;
     // 只算地形前面的云：山后面的云被山挡住了（地形的距离来自云层 pass 之前的地形深度预渲染）
-    t1 = min(min(t1, CLOUD_FAR), maps.terrainDistance);
+    t1 = min(t1, maps.terrainDistance);
     if (t1 <= t0) return hit;
 
     float3 sunDir = F.sunDirection.xyz;

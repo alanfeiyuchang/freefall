@@ -54,6 +54,8 @@ struct FrameUniforms {
     var shadowCenters = SIMD4<Float>(0, 0, 0, 0)
     /// 开场的实体化：xyz 起点（舞台空间），w 波前半径（米；-1 = 还在房间里只有扶杆，≥ 1000 = 全部完成）
     var reveal = SIMD4<Float>(0, 0, 0, 1e6)
+    /// xyz 白平衡（Ambience.whiteBalance；SceneRenderer 填）
+    var grade = SIMD4<Float>(1, 1, 1, 0)
 }
 
 /// 和 Objects.h 的 LineSegment 一样：一段绳子（伞绳、刹车绳），画成朝着眼睛的细长条

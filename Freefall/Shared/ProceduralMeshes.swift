@@ -203,9 +203,11 @@ enum ProceduralMeshes {
     static let rampEnd: Float = -8.0
     /// 开局你站在跳板上、离跳板末端 2.2 米：飞机原点在你身后这么远（米）
     static let standOnRamp: Double = 5.8
-    /// 舱门边的竖扶杆（舞台坐标：你右手边 55 厘米、往前 25 厘米），抓住它游戏开始，松手就跳。
+    /// 舱门边的竖扶杆（舞台坐标：你右手边 30 厘米、往前 42 厘米，偏正前方 35°），抓住它游戏开始，松手就跳。
+    /// 以前在右边 55 厘米、往前 25 厘米（偏 66°），开场不转头根本看不到它（玩家反馈）；现在在视野里，
+    /// 右肩伸手 43 厘米就够得着。x 不能到 0.34 以外：杆顶的法兰盘会插进上舱门底下 x = ±0.38 那道加强筋。
     /// 能握的一段是 barBottom ~ barTop（舞台高度）；杆子本身从跳板一直通到收起来的上舱门
-    static let barStage = SIMD2<Float>(0.55, -0.25)
+    static let barStage = SIMD2<Float>(0.30, -0.42)
     static let barBottom: Float = 0.25, barTop: Float = 2.3
     /// 收在尾段顶上的上舱门（底面高度），扶杆顶在它上面
     static let upperDoorBottom: Float = 2.5

@@ -139,7 +139,10 @@ enum TerrainField {
         let riparian = smooth(70, 35, river) * smooth(riverHalfWidth + 4, riverHalfWidth + 12, river)
             * smooth(-0.25, 0.05, fbm(p / 120 + SIMD2(3.3, 9.9), 3))
         let f = max(smooth(0.1, 0.2, patches), riparian)
-        return f * smooth(200, 260, r)
+        // 河和池塘里、岸边几米不长树：成片的林子（patches）以前不看水，有几棵长在池塘水面上
+        let shore = smooth(riverHalfWidth + 3, riverHalfWidth + 10, river)
+            * smooth(pondRadius + 3, pondRadius + 12, simd_length(p - pondCenter))
+        return f * shore * smooth(200, 260, r)
     }
 
     // MARK: - 高山
@@ -243,12 +246,24 @@ enum TerrainField {
 
     // MARK: - 火山
 
-    static func lavaFlowDistance(_ p: SIMD2<Float>) -> Float {
+    /// 熔岩流的折线（和 TerrainField.h 的 lavaFlowDistance 一致）。a、b 是原来的两条；c~g 是后加的分叉
+    /// （玩家说熔岩太少）：都离靶 550 米以上，不挡开伞点到靶的那一段
+    static let lavaSegments: [(SIMD2<Float>, SIMD2<Float>)] = {
         let a0 = coneCenter, a1 = SIMD2<Float>(-150, -1080), a2 = SIMD2<Float>(250, -1180), a3 = SIMD2<Float>(700, -1430)
         let b1 = SIMD2<Float>(-880, -720), b2 = SIMD2<Float>(-1250, -330)
-        let segments = [(a0, a1), (a1, a2), (a2, a3), (a0, b1), (b1, b2)]
+        let c1 = SIMD2<Float>(-760, -1300), c2 = SIMD2<Float>(-820, -1750), c3 = SIMD2<Float>(-600, -2050)
+        let d1 = SIMD2<Float>(-1150, -1050), d2 = SIMD2<Float>(-1500, -1150)
+        let e1 = SIMD2<Float>(520, -1650), e2 = SIMD2<Float>(380, -2000)
+        let f1 = SIMD2<Float>(1100, -1500), f2 = SIMD2<Float>(1450, -1250)
+        let g1 = SIMD2<Float>(-650, -450), g2 = SIMD2<Float>(-500, 50), g3 = SIMD2<Float>(-650, 450)
+        return [(a0, a1), (a1, a2), (a2, a3), (a0, b1), (b1, b2),
+                (a0, c1), (c1, c2), (c2, c3), (b1, d1), (d1, d2), (a2, e1), (e1, e2), (a3, f1), (f1, f2),
+                (a0, g1), (g1, g2), (g2, g3)]
+    }()
+
+    static func lavaFlowDistance(_ p: SIMD2<Float>) -> Float {
         var d: Float = 1e9
-        for (from, to) in segments {
+        for (from, to) in lavaSegments {
             let pa = p - from, ba = to - from
             let t = saturate(simd_dot(pa, ba) / simd_dot(ba, ba))
             d = min(d, simd_length(pa - ba * t))

@@ -36,6 +36,7 @@ struct FrameUniforms {
     float4 shadowV;          // xyz 贴图的纵轴，w 人那张的半宽
     float4 shadowCenters;    // xy 伞那张的中心在（横轴, 纵轴）上的坐标，zw 人那张的
     float4 reveal;           // 开场的实体化：xyz 起点（舞台空间），w 波前半径（米；< 0 只有扶杆，≥ 1000 全部完成）
+    float4 grade;            // xyz 白平衡（曝光之后、tonemap 之前逐通道乘；白天 1,1,1，清晨偏冷、黄昏偏暖，见 Ambience.whiteBalance）
 };
 
 /// 提示文字面板（舞台空间里的一块板）

@@ -148,12 +148,23 @@ static inline WeatherStyle weatherStyle(int scene) {
 
 kernel void generateWeather(texture2d<float, access::write> out [[texture(0)]],
                             constant int &sceneId [[buffer(0)]],
+                            constant float &cloudBias [[buffer(1)]],
+                            constant uint &cloudSeed [[buffer(2)]],
+                            constant float &towerBearing [[buffer(3)]],
                             uint2 gid [[thread_position_in_grid]]) {
     uint2 size = uint2(out.get_width(), out.get_height());
     if (any(gid >= size)) return;
     float2 uv = (float2(gid) + 0.5f) / float2(size);
     float2 xz = (uv - 0.5f) * WEATHER_TILE;
     WeatherStyle st = weatherStyle(sceneId);
+    // 这一跳抽到的那套云（Ambience.CloudSet）：换一批积云的位置，多一点或少一点；下雨的碎积云层不动
+    st.seed += cloudSeed;
+    st.smallBias += cloudBias;
+    st.mediumBias += cloudBias * 0.85f;
+    // 塔挪到这一跳抽到的方位（0 = 正前方 -z，正 = 往右 +x），离起跳点的距离不变；NaN = 原来的位置
+    if (!isnan(towerBearing)) {
+        st.tower = length(st.tower) * float2(sin(towerBearing), -cos(towerBearing));
+    }
 
     // 云团的疏密（十几公里一片）
     float cluster = perlinFbm(float3(uv * 4.0f, 0.5f), 4, 4, 31u + st.seed);
@@ -178,7 +189,8 @@ kernel void generateWeather(texture2d<float, access::write> out [[texture(0)]],
     // 起跳点附近 4 km 内少一点云，往下看得到海
     coverage *= mix(1.0f, 0.35f, exp(-dot(xz, xz) / (4000.0f * 4000.0f)));
 
-    // 一座大积云塔（浓积云）：下落的前半段你会从它旁边经过（环礁在左前方；各关的位置、大小见 weatherStyle，雪山没有）
+    // 一座大积云塔（浓积云）：下落的前半段你会从它旁边经过（原来的位置：环礁在左前方，各关见 weatherStyle，雪山没有；
+    // 每跳会转到前方左右 110° 以内的随机方位，见 Ambience.CloudSet.towerBearing）
     float ts = max(st.towerSize, 1e-3f);
     float dTower = length(xz - st.tower) / ts;
     float tower = smoothstep(1900.0f, 800.0f, dTower) * step(1e-3f, st.towerSize);
@@ -398,6 +410,29 @@ struct CloudOut {
     float depth [[color(1)]];    // 公里
 };
 
+/// 地形 / 建筑深度预渲染里这个像素到眼睛的距离（米）；这里没有地形、建筑，返回很大的数
+static inline float surfaceDistance(depth2d_array<float> terrainDepth, float2 physical, float2 screen, uint view,
+                                    constant ViewUniforms &v) {
+    uint2 size = uint2(terrainDepth.get_width(), terrainDepth.get_height());
+    float d = terrainDepth.read(min(uint2(physical), size - 1u), view);
+    if (d <= 0.0f) return 1e9f;
+    float2 uv = (screen - v.viewport.xy) / v.viewport.zw;
+    float4 q = v.inverseViewProjection * float4(uv.x * 2.0f - 1.0f, 1.0f - uv.y * 2.0f, d, 1.0f);
+    return length(q.xyz / q.w - v.cameraPosition.xyz);
+}
+
+/// 这条视线上的云是不是被地形 / 建筑截短了：地形比云层的尽头（Clouds.h 的 cloudRange）近才算。
+/// 截短的和没截短的是两种纹素（山脊这边只有山前面那一小段云，那边是一整片天的云），放大、叠回画面、取历史时不能混着插值。
+/// 海面从来不算：云都在海面上面，碰到海之前早就出了云层，地平线上下的云是连续的。
+/// 以前碰到海面也算截断，地平线上下就成了两种纹素：那一条上插值退成只取最近的一个纹素，
+/// 半分辨率的云在地平线上切出一道缝，缝上面远处的云一格一格的（头显上看是一层颗粒）。
+/// 远处平地上的地形也一样：地形比云层尽头还远，云没被截短，和旁边的天是同一种
+static inline bool cloudsCutBySurface(float surfaceDist, float altitude, float mu, constant FrameUniforms &F) {
+    if (surfaceDist > 1e8f) return false;
+    float2 range = cloudRange(altitude, mu, F.world.y, pickScene(int(F.world.x + 0.5f)));
+    return range.y > range.x && surfaceDist < range.y;
+}
+
 fragment CloudOut cloudFreshFragment(VOut in [[stage_in]],
                                      constant ViewUniforms *views [[buffer(0)]],
                                      constant FrameUniforms &F [[buffer(1)]],
@@ -430,14 +465,7 @@ fragment CloudOut cloudFreshFragment(VOut in [[stage_in]],
     maps.terrainDistance = 1e9f;
     if (F.exposure.y > 0.5f) {
         // 地形深度（全分辨率、和主 pass 一样按 rate map 光栅化）→ 舞台里的点 → 到眼睛的距离
-        uint2 size = uint2(terrainDepth.get_width(), terrainDepth.get_height());
-        float d = terrainDepth.read(min(uint2(physical), size - 1u), in.viewIndex);
-        if (d > 0.0f) {
-            constant ViewUniforms &v = views[in.viewIndex];
-            float2 uv = (screen - v.viewport.xy) / v.viewport.zw;
-            float4 q = v.inverseViewProjection * float4(uv.x * 2.0f - 1.0f, 1.0f - uv.y * 2.0f, d, 1.0f);
-            maps.terrainDistance = length(q.xyz / q.w - v.cameraPosition.xyz);
-        }
+        maps.terrainDistance = surfaceDistance(terrainDepth, physical, screen, in.viewIndex, views[in.viewIndex]);
     }
     float jitter = ign(pixel + TU.pattern.z * 5.588238f);   // IGN 的帧间偏移，几帧就能把抖动平均掉
 #ifdef PROFILE_SKIP_MARCH
@@ -467,8 +495,8 @@ fragment CloudOut cloudFreshFragment(VOut in [[stage_in]],
 
     CloudOut o;
     o.color = float4(h.radiance, h.transmittance);
-    // 符号：这条视线是不是被地面截断的（地形 / 建筑的深度，或者海面）。叠回主画面时按它挑纹素（Common.h 的 cloudForPixel）
-    bool truncated = maps.terrainDistance < 1e8f || seaHit.x > 0.0f;
+    // 符号：这条视线上的云是不是被地形 / 建筑截短了（cloudsCutBySurface）。叠回主画面时按它挑纹素（Common.h 的 cloudForPixel）
+    bool truncated = cloudsCutBySurface(maps.terrainDistance, r.origin.y, r.direction.y, F);
     o.depth = max(h.depth * 0.001f, 1e-4f) * (truncated ? -1.0f : 1.0f);
 #ifdef DEBUG_TERRAIN_DEPTH
     // 调试：地形距离（红 = 近，绿 = 远，蓝 = 没读到地形）
@@ -526,14 +554,12 @@ fragment CloudOut cloudResolveFragment(VOut in [[stage_in]],
     float2 size = float2(history.get_width(), history.get_height());
     bool valid = TU.pattern.w > 0.5f && clip.w > 0.0f && all(prevPixel >= 0.5f) && all(prevPixel <= size - 0.5f);
 
-    // 这个纹素自己的视线现在是不是碰到地面（和 cloudFreshFragment 一样的判断：地形 / 建筑的深度，或者海面）。
-    // 被地面截断的和没被截断的是两种纹素（差一整片天的云），历史只能从同一种里取：重投影是双线性的，
-    // 不分的话分界线（地平线、山脊）两边每一帧互相渗一点，再被下一帧接着渗，分界线上就是一条跟着头动忽亮忽暗的带子
-    bool surface = sphereHits(r.origin.y + F.camera.x, r.direction.y, 0.0f).x > 0.0f;
-    if (!surface && F.exposure.y > 0.5f) {
-        uint2 depthSize = uint2(terrainDepth.get_width(), terrainDepth.get_height());
-        surface = terrainDepth.read(min(uint2(physical), depthSize - 1u), layer) > 0.0f;
-    }
+    // 这个纹素自己的视线上的云现在是不是被地形 / 建筑截短了（和 cloudFreshFragment 一样的判断，cloudsCutBySurface）。
+    // 截短的和没截短的是两种纹素（差一整片天的云），历史只能从同一种里取：重投影是双线性的，
+    // 不分的话分界线（山脊、建筑的轮廓）两边每一帧互相渗一点，再被下一帧接着渗，分界线上就是一条跟着头动忽亮忽暗的带子
+    bool surface = F.exposure.y > 0.5f
+        && cloudsCutBySurface(surfaceDistance(terrainDepth, physical, screen, layer, views[layer]),
+                              r.origin.y + F.camera.x, r.direction.y, F);
     // 这一块新算的那个样本是不是和它同一种（一块 2×2 里只新算一个，可能正好在分界线另一边）
     bool blockSame = (depthKm < 0.0f) == surface;
 
@@ -858,10 +884,11 @@ fragment float4 sceneFragment(VOut in [[stage_in]],
 
     // 云层是半分辨率的，双线性放大（预乘过的散射光 + 透射率，放大后照样能直接合成）；
     // 海面和天的分界线上只取和这个像素同一边的纹素
-    float4 cloud = cloudForPixel(cloudColor, cloudDepth, in.position.xy * F.clouds.x, in.viewIndex, ground);
+    // 海面和天上的像素：云都没被截短（海面不截云，见 cloudsCutBySurface），只取没截短的纹素
+    float4 cloud = cloudForPixel(cloudColor, cloudDepth, in.position.xy * F.clouds.x, in.viewIndex, false);
     color = color * cloud.a + cloud.rgb;
 
-    color = tonemap(color * F.exposure.x) * F.camera.z;
+    color = tonemap(color * F.exposure.x * F.grade.xyz) * F.camera.z;
     // 伞下转弯时视野四周压暗一圈（转向是世界绕你转，暗边能明显减轻晕）
     if (F.heading.z > 0.001f) {
         float2 uv = (screen - views[in.viewIndex].viewport.xy) / views[in.viewIndex].viewport.zw - 0.5f;
