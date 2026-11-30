@@ -125,7 +125,7 @@ fragment float4 rainFragment(RainOut in [[stage_in]],
     float a = in.alpha * (core * core * (0.6f + 0.9f * head)) * 0.55f * saturate(R.offset.w * 2.0f) * in.sparkle;
     // 雨滴把周围的天光（在云里是白亮的云光）折射、反射过来，有一点偏蓝
     float3 radiance = (A.skyIrradianceSea.rgb / PI * 2.2f + A.sunAtCloudBase.rgb * 0.03f) * float3(0.92f, 0.97f, 1.04f);
-    float3 c = tonemap(radiance * F.exposure.x) * F.camera.z;
+    float3 c = tonemap(radiance * F.exposure.x * F.grade.xyz) * F.camera.z;
     return float4(c * a, 0.0f);     // 叠加上去
 }
 
@@ -199,7 +199,7 @@ fragment float4 mistFragment(MistOut in [[stage_in]],
     float a = in.alpha * smoothstep(1.0f, 0.1f, r2) * saturate(n * 1.7f - 0.3f) * 0.6f;
     // 云里四面八方都是被云散开的光：上面亮一点、下面暗一点；有的团亮、有的暗，才看得出一团团在动
     float3 L = A.skyIrradianceSea.rgb / PI * 0.95f + A.sunAtCloudBase.rgb * 0.03f;
-    float3 c = tonemap(L * in.shade * (0.92f + 0.12f * in.uv.y) * F.exposure.x) * F.camera.z;
+    float3 c = tonemap(L * in.shade * (0.92f + 0.12f * in.uv.y) * F.exposure.x * F.grade.xyz) * F.camera.z;
     return float4(c * a, a);
 }
 

@@ -888,7 +888,7 @@ fragment float4 sceneFragment(VOut in [[stage_in]],
     float4 cloud = cloudForPixel(cloudColor, cloudDepth, in.position.xy * F.clouds.x, in.viewIndex, false);
     color = color * cloud.a + cloud.rgb;
 
-    color = tonemap(color * F.exposure.x) * F.camera.z;
+    color = tonemap(color * F.exposure.x * F.grade.xyz) * F.camera.z;
     // 伞下转弯时视野四周压暗一圈（转向是世界绕你转，暗边能明显减轻晕）
     if (F.heading.z > 0.001f) {
         float2 uv = (screen - views[in.viewIndex].viewport.xy) / views[in.viewIndex].viewport.zw - 0.5f;
