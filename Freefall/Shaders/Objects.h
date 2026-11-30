@@ -729,7 +729,7 @@ fragment float4 objectFragment(ObjectOut in [[stage_in]],
             radiance += rim * 0.35f * (sunE * 0.05f * daylight + skyE * 0.08f + cabinRed * 0.3f * in.interior);
         }
     }
-    float3 c = tonemap(radiance * F.exposure.x) * F.camera.z;
+    float3 c = tonemap(radiance * F.exposure.x * F.grade.xyz) * F.camera.z;
     c += REVEAL_GLOW_COLOR * reveal.y * F.camera.z;
     // 开场还在房间里时，开头的淡入是从透明淡入（预乘），不是从黑色：屋里不会先冒出一根黑杆子
     return float4(c, F.reveal.w < 0.0f ? F.camera.z : 1.0f);
@@ -845,7 +845,7 @@ fragment float4 gloveFragment(GloveOut in [[stage_in]],
     g.beadR = bead.y;
     float3 radiance = shadeGear(g, V, dnx, dny, F, A, skyLUT, canopyShadowMap);
     radiance += dyed.a * skin.glove[2].rgb;        // 火山那套：点缀像熔岩一样自己微微发光
-    float3 c = tonemap(radiance * F.exposure.x) * F.camera.z;
+    float3 c = tonemap(radiance * F.exposure.x * F.grade.xyz) * F.camera.z;
     c += REVEAL_GLOW_COLOR * reveal.y * F.camera.z;
     return float4(c, 1.0f);
 }
@@ -941,7 +941,7 @@ fragment float4 lineFragment(LineOut in [[stage_in]],
     float3 H = normalize(L + V);
     float gloss = pow(saturate(dot(N, H)), 18.0f) * 0.08f;
     float3 radiance = in.color / PI * (sunE * saturate(dot(N, L) * 0.8f + 0.2f) + skyE) + sunE * gloss;
-    float3 c = tonemap(radiance * F.exposure.x) * F.camera.z;
+    float3 c = tonemap(radiance * F.exposure.x * F.grade.xyz) * F.camera.z;
     return float4(c * alpha, alpha);
 }
 

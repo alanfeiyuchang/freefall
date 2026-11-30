@@ -544,6 +544,7 @@ final class SceneRenderer: @unchecked Sendable {
         f.sunDirection = SIMD4(sunDirection, 0)
         f.clouds = SIMD4(settings.cloudScale, settings.cloudStep, settings.cloudExtinction, settings.coverageBias)
         f.exposure.x = settings.exposure
+        f.grade = SIMD4(ambience.whiteBalance, 0)
         f.world = scene.worldUniform
         return f
     }

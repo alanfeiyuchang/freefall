@@ -1061,7 +1061,7 @@ fragment float4 terrainFragment(TerrainOut in [[stage_in]],
     float4 cover = cloudForPixel(cloudColor, cloudDepth, in.position.xy * F.clouds.x, in.viewIndex, cut);
     if (!revealActive && (debugFlags & 16384) == 0) {
         if (cover.a < 0.012f) {
-            float3 c = tonemap(cover.rgb * F.exposure.x) * F.camera.z;
+            float3 c = tonemap(cover.rgb * F.exposure.x * F.grade.xyz) * F.camera.z;
             if (F.heading.z > 0.001f) {
                 float2 screen = screenPosition(in.position.xy, in.viewIndex, F.camera.w > 0.5f, rateMap);
                 float2 uv = (screen - views[in.viewIndex].viewport.xy) / views[in.viewIndex].viewport.zw - 0.5f;
@@ -1143,7 +1143,7 @@ fragment float4 terrainFragment(TerrainOut in [[stage_in]],
     float4 cloud = cover;
     color = color * cloud.a + cloud.rgb;
 
-    color = tonemap(color * F.exposure.x) * F.camera.z;
+    color = tonemap(color * F.exposure.x * F.grade.xyz) * F.camera.z;
     if (F.heading.z > 0.001f) {
         float2 screen = screenPosition(in.position.xy, in.viewIndex, F.camera.w > 0.5f, rateMap);
         float2 uv = (screen - views[in.viewIndex].viewport.xy) / views[in.viewIndex].viewport.zw - 0.5f;
@@ -1255,7 +1255,7 @@ static inline float3 distantFinish(float3 color, float3 rd, float dist, float al
     float3 haze = skyViewLookup(skyLUT, normalize(float3(rd.x, 0.003f, rd.z)), F.sunDirection.xyz, camR, false);
     color = color * Tt + haze * (1.0f - Tt);
     color = color * cloud.a + cloud.rgb;
-    color = tonemap(color * F.exposure.x) * F.camera.z;
+    color = tonemap(color * F.exposure.x * F.grade.xyz) * F.camera.z;
     if (F.heading.z > 0.001f) {
         float2 screen = screenPosition(position.xy, viewIndex, F.camera.w > 0.5f, rateMap);
         float2 uv = (screen - views[viewIndex].viewport.xy) / views[viewIndex].viewport.zw - 0.5f;
