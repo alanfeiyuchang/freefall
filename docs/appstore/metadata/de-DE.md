@@ -76,5 +76,9 @@ Skydiving,Fallschirm,Fallschirmspringen,freier Fall,Schirm,Höhenmesser,Wolken,H
 ## whats_new
 
 ```
-Erste Version.
+• Wähle die Tageszeit: Morgen, Tag oder Abend. Die Weltkarten zeigen dir jede Stimmung vor dem Sprung.
+• Der Himmel ist bei jedem Sprung anders: von klarem Wetter bis zu hoch aufgetürmten Wolken, und der große Quellwolkenturm wandert.
+• Vulkan: mehr Lavaströme.
+• Behoben: eine Naht am Horizont und blockige Wolken darüber.
+• Die Haltestange am Anfang ist jetzt rechts vor dir; die Weltkarten erklären, wie du jedes Aussehen bekommst; im Fluss im Grasland wachsen keine Bäume mehr.
 ```

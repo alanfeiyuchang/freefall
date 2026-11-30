@@ -76,5 +76,9 @@ paracadute,caduta libera,lancio,vela,altimetro,nuvole,cielo,volo,atterraggio,sim
 ## whats_new
 
 ```
-Prima versione.
+• Scegli l’ora del giorno: Mattina, Giorno o Sera. Le schede dei mondi ti mostrano ogni atmosfera prima del lancio.
+• Il cielo cambia a ogni lancio: dal sereno a grandi nubi torreggianti, e la grande torre di cumuli si sposta.
+• Vulcano: più colate di lava.
+• Corretta una cucitura lungo l’orizzonte e le nuvole a blocchi appena sopra.
+• La barra iniziale ora è davanti a te sulla destra; le schede spiegano come ottenere ogni aspetto; niente più alberi nel fiume della Prateria.
 ```

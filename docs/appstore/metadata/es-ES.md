@@ -76,5 +76,9 @@ paracaídas,caída libre,salto,vela,altímetro,nubes,cielo,volar,aterrizaje,simu
 ## whats_new
 
 ```
-Primera versión.
+• Elige la hora del día: Mañana, Día o Atardecer. Las tarjetas de cada mundo te muestran cómo se ve antes de saltar.
+• El cielo cambia en cada salto: desde un día despejado hasta grandes nubes de desarrollo vertical, y la gran torre de cúmulos cambia de sitio.
+• Volcán: más ríos de lava.
+• Corregida una costura en el horizonte y las nubes pixeladas justo encima.
+• La barra del inicio ahora está delante a tu derecha; las tarjetas explican cómo conseguir cada aspecto; ya no crecen árboles en el río de la Pradera.
 ```

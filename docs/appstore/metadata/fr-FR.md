@@ -76,5 +76,9 @@ parachute,chute libre,saut,voile,altimètre,nuages,ciel,vol,atterrissage,simulat
 ## whats_new
 
 ```
-Première version.
+• Choisissez l’heure : Matin, Jour ou Soir. Les cartes des mondes vous montrent chaque ambiance avant le saut.
+• Le ciel change à chaque saut : d’un ciel dégagé à de grands nuages bourgeonnants, et la grande tour de cumulus se déplace.
+• Volcan : davantage de coulées de lave.
+• Correction d’une couture le long de l’horizon et des nuages en blocs juste au-dessus.
+• La barre du départ est maintenant devant vous à droite ; les cartes expliquent comment obtenir chaque apparence ; plus d’arbres dans la rivière de la Prairie.
 ```

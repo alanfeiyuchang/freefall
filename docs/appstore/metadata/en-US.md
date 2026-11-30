@@ -76,5 +76,9 @@ skydiving,parachute,canopy,altimeter,clouds,flying,landing,simulator,immersive,s
 ## whats_new
 
 ```
-First release.
+• Choose the time of day: Morning, Day or Evening. The world cards show each one before you jump.
+• The sky changes every jump: anything from a clear day to big towering clouds, and the large cumulus tower moves around.
+• Volcano: more rivers of lava.
+• Fixed a seam and blocky clouds along the horizon.
+• The grab bar at the start is now in front of you to the right; world cards explain how to earn each skin; no more trees in the Grassland river.
 ```

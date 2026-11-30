@@ -76,5 +76,9 @@ paraquedas,queda livre,salto,velame,altímetro,nuvens,céu,voo,pouso,simulador,i
 ## whats_new
 
 ```
-Primeira versão.
+• Escolha o horário: Manhã, Dia ou Entardecer. Os cartões dos mundos mostram cada clima antes do salto.
+• O céu muda a cada salto: de um dia limpo a grandes nuvens imponentes, e a grande torre de cúmulos muda de lugar.
+• Vulcão: mais rios de lava.
+• Corrigida uma emenda ao longo do horizonte e as nuvens quadriculadas logo acima.
+• A barra do início agora fica à sua frente, à direita; os cartões explicam como ganhar cada visual; não nascem mais árvores no rio da Pradaria.
 ```
