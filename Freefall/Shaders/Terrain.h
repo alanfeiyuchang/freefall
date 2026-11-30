@@ -1053,8 +1053,12 @@ fragment float4 terrainFragment(TerrainOut in [[stage_in]],
     if ((debugFlags & 2) != 0) return float4(0.2f, 0.3f, 0.1f, 1.0f);
     // 被云整个挡住的地形不用算：云层那一遍已经画好了，这个像素的颜色就是云的颜色。
     // 头显上量过：穿云时地形一个像素都看不见，地形着色照样花着二十毫秒
-    // （云层只取一次，后面叠云用的也是这一份；地形和天的分界线上只取被地面截断的纹素，见 Common.h 的 cloudForPixel）
-    float4 cover = cloudForPixel(cloudColor, cloudDepth, in.position.xy * F.clouds.x, in.viewIndex, true);
+    // （云层只取一次，后面叠云用的也是这一份；分界线上只取和这个像素同一种的纹素：这个像素的云有没有被地形截短，
+    // 见 Freefall.metal 的 cloudsCutBySurface 和 Common.h 的 cloudForPixel。远处平地比云层尽头还远，算没截短，和旁边的天连成一片）
+    float3 coverTo = in.stagePos - views[in.viewIndex].cameraPosition.xyz;
+    float coverDist = max(length(coverTo), 0.01f);
+    bool cut = cloudsCutBySurface(coverDist, views[in.viewIndex].cameraPosition.y + F.camera.x, coverTo.y / coverDist, F);
+    float4 cover = cloudForPixel(cloudColor, cloudDepth, in.position.xy * F.clouds.x, in.viewIndex, cut);
     if (!revealActive && (debugFlags & 16384) == 0) {
         if (cover.a < 0.012f) {
             float3 c = tonemap(cover.rgb * F.exposure.x) * F.camera.z;
@@ -1399,7 +1403,8 @@ fragment float4 cityFragment(CityOut in [[stage_in]],
     float2 cloudAt = in.position.xy * F.clouds.x;
     float4 cloud;
     if (sceneId == SCENE_SKY) {
-        cloud = cloudForPixel(cloudColor, cloudDepth, cloudAt, in.viewIndex, true);
+        bool cut = cloudsCutBySurface(dist, eye.y + F.camera.x, toPoint.y / dist, F);
+        cloud = cloudForPixel(cloudColor, cloudDepth, cloudAt, in.viewIndex, cut);
     } else {
         // 插值用的四个纹素都在前面：照常插值，和周围的地面一样平滑。都在后面：不叠。
         // 有前有后（地平线上、云的边上）：插值会把后面那几个的颜色带进来（树干上横着一道灰线），
